@@ -32,6 +32,15 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
       chapterCount:document.querySelectorAll('.lux-fold[id]').length,oldReadingUI:document.querySelectorAll('#pbar,#luxReadCount,.lux-locked,.lux-read').length};
     });
     views.push(state);
+    const banner=await page.evaluate(view=>{
+     const ids={route:'osa',prep:'cast-priprava',budget:'cast-plan',practical:'cast-misto'};
+     const head=ids[view]&&document.querySelector('#'+ids[view]+' > .lux-part-head');
+     if(!head)return null;
+     const title=head.querySelector('.lux-part-title'),sub=head.querySelector('.lux-part-sub');
+     return {background:getComputedStyle(head).backgroundImage,titleColor:getComputedStyle(title).color,stroke:getComputedStyle(title).webkitTextStrokeWidth,subStroke:getComputedStyle(sub).webkitTextStrokeWidth};
+    },view);
+    if(banner){state.banner=banner;assert(banner.background.includes('/assets/images/external/'),'Original photographic chapter header missing: '+view);assert.equal(banner.stroke,'0px','Title text stroke must be removed');assert.equal(banner.subStroke,'0px','Subtitle text stroke must be removed');}
+    if(width===390||width===1440)await page.screenshot({path:'test-results/travel-smoke-'+view+'-'+width+'.png'});
     assert.equal(state.view,view,'Nav must display '+view);
     assert.equal(state.oldReadingUI,0,'Old chapter tracking still present');
     assert(state.chapterCount>=20,'Missing chapters');
