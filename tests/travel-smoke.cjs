@@ -54,6 +54,39 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
      photos:[...document.querySelectorAll('img[src]')].filter(i=>i.getBoundingClientRect().width>0&&i.getBoundingClientRect().height>0).map(i=>({src:i.dataset.originalPhoto||i.currentSrc||i.src,loaded:i.complete&&i.naturalWidth>0&&!i.dataset.fb,fallback:!!i.dataset.fb}))};
    });
    await page.screenshot({path:'test-results/travel-smoke-'+width+'.png'});
+   const stagePhotos=[];
+   if(width===390||width===1440){
+    for(const id of ['f-leg-uluwatu','f-leg-ubud','f-leg-lombok-sever','f-leg-kuta','f-leg-rozlucka']){
+     const fold=page.locator('#'+id),btn=fold.locator('.lux-fold-btn').first();
+     if(await btn.getAttribute('aria-expanded')!=='true')await btn.evaluate(el=>el.click());
+     const feature=fold.locator('header.mg-feature').first(),photo=feature.locator('figure img').first();
+     await photo.scrollIntoViewIfNeeded();
+     await page.waitForFunction(id=>{const im=document.querySelector('#'+id+' header.mg-feature figure img');return im&&im.complete&&im.naturalWidth>0&&!im.dataset.fb},id,{timeout:10000});
+     const result=await feature.evaluate(el=>{
+      const img=el.querySelector('figure img'),h=el.querySelector(':scope > div h3'),rect=img.getBoundingClientRect(),hr=h.getBoundingClientRect();
+      return {id:el.closest('.lux-fold').id,src:img.currentSrc,width:rect.width,height:rect.height,imageTop:rect.top,titleTop:hr.top,stroke:getComputedStyle(h).webkitTextStrokeWidth,color:getComputedStyle(h).color,shadow:getComputedStyle(h).textShadow,detailsOutside:!!el.nextElementSibling?.matches('.mg-stage-details')};
+     });
+     stagePhotos.push(result);assert(result.width>100&&result.height>100,id+' photo not visible');assert.equal(result.stroke,'0px');assert.equal(result.shadow,'none');assert(result.detailsOutside,'Details must not push photo below text');
+     if(width===390)assert(result.imageTop<result.titleTop,'Mobile photo must precede text');
+     await feature.screenshot({path:'test-results/travel-smoke-'+id+'-'+width+'.png'});
+     await btn.evaluate(el=>{if(el.getAttribute('aria-expanded')==='true')el.click()});
+    }
+   }
+   if(width===390){
+    const html=fs.readFileSync('index.html','utf8'),files=new Set();
+    const refs=[...html.matchAll(/<script[^>]*src="([^"]+)"/g),...html.matchAll(/<link[^>]*href="([^"]+\.css(?:\?[^"]*)?)"/g)].map(m=>m[1].split('?')[0]).filter(p=>!p.includes('://')&&fs.existsSync(p));
+    for(const content of [html,...refs.map(p=>fs.readFileSync(p,'utf8'))]){
+     for(const m of content.matchAll(/assets\/images\/(?:external|gallery)\/[a-zA-Z0-9._-]+\.(?:webp|jpg|jpeg|png|gif)/g))files.add(m[0]);
+    }
+    for(const m of html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)){const p=m[1];if(/^[a-zA-Z0-9._/-]+\.(?:webp|jpg|jpeg|png|gif)$/i.test(p))files.add(p)}
+    const list=[...files];let failures=[];
+    for(let i=0;i<list.length;i+=8){
+     const result=await page.evaluate(async paths=>Promise.all(paths.map(p=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve({p,ok:im.naturalWidth>0});im.onerror=()=>resolve({p,ok:false});im.src=p;setTimeout(()=>resolve({p,ok:false}),8000)}))),list.slice(i,i+8));
+     failures.push(...result.filter(x=>!x.ok));
+    }
+    console.log(JSON.stringify({localImageDecode:list.length,failures}));assert.equal(failures.length,0,'Local photographs must decode');
+   }
+   console.log(JSON.stringify({width,stagePhotos}));
    report.push({width,views,detail,errors});
    fs.writeFileSync('test-results/travel-smoke.json',JSON.stringify(report,null,2));
    assert(detail.open,'Ubud must be accessible without reading earlier chapters');
