@@ -1,12 +1,12 @@
 {
-  "html_bytes": 516138,
+  "html_bytes": 552001,
   "scripts": 45,
   "stylesheets": 30,
-  "images": 54,
+  "images": 55,
   "iframes": 25,
   "lazy_iframes": 25,
   "missing_local_resources": [],
-  "responsive_variant_references": 6,
+  "responsive_variant_references": 8,
   "build_manifest_overrides": [
     "assets/build/js-head-critical-a-20261105.js",
     "assets/build/js-head-critical-b-20261105.js",
