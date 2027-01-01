@@ -1,0 +1,30 @@
+name: Travel page responsive and image smoke test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'index.html'
+      - 'src/index.html'
+      - 'assets/build/bangkok-visuals.js'
+      - '.github/workflows/travel-smoke.yml'
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Test page layout and actual visible photos
+        run: |
+          python3 -m http.server 8765 >/tmp/travel-server.log 2>&1 &
+          node tests/travel-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: travel-smoke-results
+          path: test-results/travel-smoke*
