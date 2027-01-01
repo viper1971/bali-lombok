@@ -1,6 +1,6 @@
 {
-  "html_bytes": 623663,
-  "scripts": 45,
+  "html_bytes": 629038,
+  "scripts": 43,
   "stylesheets": 30,
   "images": 62,
   "iframes": 25,
@@ -26,5 +26,5 @@
   "hero_eager": true,
   "hero_preloaded": true,
   "hero_responsive": true,
-  "remote_photo_hosts_present": true
+  "remote_photo_hosts_present": false
 }
